@@ -128,12 +128,80 @@ export interface KQuery {
   positives: number[];
   examples: { image: number; via?: string }[];
 }
+export type GroupKey = "all" | "direct" | "indirect";
+
+/** PSG ∩ COCO model: official numbers only (3 seed merged), no per-query UI data. */
+export interface PsgModel extends Omit<ModelInfo, "hasRanks"> {
+  seeds: number;
+}
+
+export interface GroupCIRow {
+  name: string;
+  MRR: Record<GroupKey, number>;
+  vs_adapter: Record<GroupKey, PairedDelta> | null;
+}
+export interface GroupCI {
+  n: Record<GroupKey, number>;
+  rows: GroupCIRow[];
+  relations_vs_contains: { name: string; vs: Record<GroupKey, PairedDelta> };
+  same_gnn: { name: string; vs: Record<GroupKey, PairedDelta> }[];
+}
+
+export interface AdamfPsgRow {
+  name: string;
+  MRR: Record<GroupKey, number>;
+  vs_ref: Record<GroupKey, PairedDelta> | null;
+}
+
+export type XaiRow = Record<string, number | string>;
+export interface SurveyCase {
+  dataset: "vg" | "psg";
+  id: number;
+  group: string;
+  match: boolean;
+  query: string;
+  gt_rank_before: number;
+  gt_rank_after: number;
+  top1_rank_after: number;
+  advantage: number;
+  final_drop: number;
+  random_drop: number;
+  baseline: { clip_score: number; graph_score: number; final_score: number };
+  edges: { label: string; relation: string; image: string; drop: number | null }[];
+  img_gt: string;
+  img_top1: string;
+  url_gt: string;
+  url_top1: string;
+}
+export interface DirectCase {
+  dataset: "vg" | "psg";
+  id: number;
+  group: string;
+  match: boolean;
+  query: string;
+  gt_rank: number;
+  retrieved_relevance: string;
+  paths: { concept: string; label: string; nodes: string[]; edge_types: string[]; budgets: number[]; drop: number; rank_after: number; valid: boolean }[];
+  img_gt: string;
+  img_top1: string;
+  url_gt: string;
+  url_top1: string;
+}
+export interface XaiData {
+  survey: { run: string; overall: XaiRow[]; ci: XaiRow[]; by_group: XaiRow[]; cases: SurveyCase[]; edge_mix: Record<"vg" | "psg", { edges: number; label_image: number; paths_len2: number }> };
+  direct: { run: string; protocol: { seeds: number[]; edge_budgets: number[]; random_repeats: number; selected_query_ids: Record<string, number[]> }; coverage: XaiRow[]; ci: XaiRow[]; cases: DirectCase[] };
+}
+
 export interface ResultsData {
   paired: Record<string, PairedRow>;
   level2: Level2Row[];
   repro: ReproRow[];
   i2t: { test1k: MetricSet; full: MetricSet };
   kqueries: KQuery[];
+  psg: { models: PsgModel[]; n_queries: number; n_images: number };
+  groups: Record<"vg" | "psg", GroupCI>;
+  psgAdamf: AdamfPsgRow[];
+  xai: XaiData;
 }
 
 export type RanksData = Record<string, number[]>;

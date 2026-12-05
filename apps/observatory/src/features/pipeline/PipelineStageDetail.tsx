@@ -155,20 +155,33 @@ function StageViz({ id }: { id: string }) {
         <div className="grid gap-1 font-mono text-[11px]">
           {ds.meta.checks.filter((c) => c.mrr_from_ranks != null).map((c) => (
             <div key={c.model} className="flex justify-between gap-3 border-b border-border/50 py-1">
-              <span className="truncate text-muted-foreground">{ds.modelById.get(c.model)?.short ?? c.model}</span>
+              <span className="truncate text-muted-foreground">{ds.modelById.get(c.model)?.short ?? (ds.results.psg.models.find((p) => p.id === c.model) ? `PSG · ${ds.results.psg.models.find((p) => p.id === c.model)!.short}` : c.model)}</span>
               <span className="text-good">{fmt(c.mrr_from_ranks)} = {fmt(c.reported)}</span>
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">MRR tính lại từ rank từng query khớp đúng số đã báo cáo trong file kết quả; nhóm direct/indirect khớp bảng trong protocol_coco_full.json → mọi file dùng chung thứ tự query.</p>
+        <p className="text-xs text-muted-foreground">MRR tính lại từ rank từng query khớp đúng số đã báo cáo trong file kết quả; nhóm direct/indirect khớp bảng trong protocol_coco_full.json → mọi file dùng chung thứ tự query. Số PSG 3 seed, nhóm direct/indirect, AdaMF-MAT trên PSG và các số xAI cũng được đối chiếu với báo cáo khi dựng dữ liệu ({ds.meta.checks.length} kiểm tra).</p>
         <Button variant="outline" size="sm" onClick={() => app.go("results")}>Xem kết quả đầy đủ</Button>
       </div>
     );
   }
   return (
     <div className="space-y-2 text-[13px] leading-relaxed text-muted-foreground">
-      <div className="eyebrow">Trạng thái</div>
-      <p>Khung trích path, nhiễu edge và metric fidelity / sparsity / validity đã có (<code className="font-mono">src/mmxai/xai</code>) và đã nối với model thật qua <code className="font-mono">src/mmxai/xai_bridge.py</code> (<code className="font-mono">make xai</code>); trang này chưa hiển thị số fidelity cho bước này.</p>
+      <div className="eyebrow">Kết quả trên model thật</div>
+      {(() => {
+        const cov = ds.results.xai.direct.coverage.filter((r) => r.budget === 3);
+        const sv = ds.results.xai.survey.ci.filter((r) => r.k === 3);
+        const get = (rows: typeof cov, d: string, k: string) => Number(rows.find((r) => r.dataset === d)?.[k]);
+        return (
+          <div className="grid gap-1 font-mono text-[11px]">
+            <div className="flex justify-between gap-3 border-b border-border/50 py-1"><span>Khảo sát, 3 cạnh: advantage VG / PSG</span><span className="text-good">{fmt(get(sv, "vg", "mean_advantage"), 3)} / {fmt(get(sv, "psg", "mean_advantage"), 3)}</span></div>
+            <div className="flex justify-between gap-3 border-b border-border/50 py-1"><span>34 query direct, 3 cạnh: advantage VG / PSG</span><span className="text-good">{fmt(get(cov, "vg", "mean_fidelity_advantage"), 3)} / {fmt(get(cov, "psg", "mean_fidelity_advantage"), 3)}</span></div>
+            <div className="flex justify-between gap-3 border-b border-border/50 py-1"><span>Sparsity VG / PSG</span><span>{fmt(100 * get(cov, "vg", "mean_sparsity"), 1)} % / {fmt(100 * get(cov, "psg", "mean_sparsity"), 1)} %</span></div>
+          </div>
+        );
+      })()}
+      <p>Xoá cạnh giải thích làm điểm ảnh đứng đầu giảm nhiều hơn xoá cạnh đối chứng ở mọi ngân sách. Cạnh được chọn chủ yếu là label → ảnh (contains), nên giải thích trung thực với hàm chấm điểm nhưng chưa phải bằng chứng cho suy luận relation nhiều bước.</p>
+      <Button variant="outline" size="sm" onClick={() => app.go("results")}>Xem tab Explanation (xAI)</Button>
     </div>
   );
 }

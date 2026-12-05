@@ -111,12 +111,14 @@ export function SourceNote({ children }: { children: ReactNode }) {
   );
 }
 
-export function ImageThumb({ url, alt, className, badge }: { url?: string; alt: string; className?: string; badge?: ReactNode }) {
-  const [err, setErr] = useState(false);
+/** `fallback`: second source tried when `url` fails (e.g. local copy → original dataset URL). */
+export function ImageThumb({ url, fallback, alt, className, badge }: { url?: string; fallback?: string; alt: string; className?: string; badge?: ReactNode }) {
+  const [err, setErr] = useState(0);
+  const src = err === 0 ? url : err === 1 ? fallback : undefined;
   return (
     <div className={cn("relative overflow-hidden rounded-md border bg-muted", className)}>
-      {url && !err ? (
-        <img src={url} alt={alt} loading="lazy" onError={() => setErr(true)} className="h-full w-full object-cover" />
+      {src ? (
+        <img key={src} src={src} alt={alt} loading="lazy" onError={() => setErr((e) => (e === 0 && fallback ? 1 : 2))} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-muted-foreground"><ImageOff className="h-5 w-5" /></div>
       )}

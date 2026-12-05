@@ -7,7 +7,7 @@ import { NAV } from "./nav";
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { route, go } = useApp();
-  const { meta, models } = useData();
+  const { meta, models, results } = useData();
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-5 pt-5">
@@ -43,7 +43,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="m-3 space-y-2 rounded-md border bg-surface p-3 text-[11px] leading-relaxed text-muted-foreground">
         <div className="flex items-center gap-1.5 text-foreground"><Database className="h-3.5 w-3.5 text-flow" />Dữ liệu thật của nhóm</div>
-        <div className="font-mono tabular">{models.length} cấu hình · {meta.dataset.test_queries.toLocaleString("vi-VN")} query test</div>
+        <div className="font-mono tabular">VG: {models.length} cấu hình · {meta.dataset.test_queries.toLocaleString("vi-VN")} query</div>
+        <div className="font-mono tabular">PSG: {results.psg.models.length} cấu hình · {results.psg.n_queries.toLocaleString("vi-VN")} query</div>
         <div>{meta.checks.length} kiểm tra chéo khớp số đã báo cáo</div>
       </div>
     </div>

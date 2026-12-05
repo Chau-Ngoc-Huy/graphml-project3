@@ -24,6 +24,9 @@ export default function ResearchOverview() {
     [clip, lex, adamf, ad, shuf, best],
   );
 
+  const psg = new Map(ds.results.psg.models.map((x) => [x.id, x.official.full.MRR!]));
+  const xd = ds.results.xai.direct.coverage.filter((r) => r.budget === 3);
+  const adv = (d: string) => Number(xd.find((r) => r.dataset === d)?.mean_fidelity_advantage);
   const findings = [
     {
       title: "Graph có đóng góp thật, nhưng nhỏ",
@@ -44,6 +47,16 @@ export default function ResearchOverview() {
       title: "Hai hướng độc lập cùng kết luận",
       body: `AdaMF-MAT (MMKG, 2024) chỉ hơn CLIP ${fmt(full("clip_adamf").mean - full(BASELINE_ID).mean)} MRR và vẫn kém baseline presence matching không dùng relation (${fmt(full("clip_lex").mean)}).`,
       to: "compare" as const,
+    },
+    {
+      title: "Lặp lại trên bộ thứ hai (PSG ∩ COCO)",
+      body: `Trên Panoptic Scene Graph: CLIP ${fmt(psg.get("psg_clip")!.mean)} → Adapter ${fmt(psg.get("psg_qa_ablation_no_edge")!.mean)} → graph cao nhất ${fmt(psg.get("psg_qa_cn")!.mean)} ± ${fmt(psg.get("psg_qa_cn")!.std)}; edge shuffle tụt về ${fmt(psg.get("psg_qa_cn_shuffle")!.mean)}. Chỉ contains (${fmt(psg.get("psg_qa_ablation_no_rel")!.mean)}) đã gần bằng.`,
+      to: "results" as const,
+    },
+    {
+      title: "Explanation trung thực với hàm chấm điểm",
+      body: `Trên 34 query direct đã duyệt (3 seed, 3 cạnh), xoá cạnh giải thích làm điểm ảnh đứng đầu giảm nhiều hơn cạnh đối chứng: advantage ${fmt(adv("vg"), 3)} (VG), ${fmt(adv("psg"), 3)} (PSG). Cạnh được chọn chủ yếu là label → ảnh.`,
+      to: "results" as const,
     },
   ];
 
@@ -66,14 +79,15 @@ export default function ResearchOverview() {
             <div className="flex flex-wrap gap-x-6 gap-y-2 pt-3 text-xs text-muted-foreground">
               <span><span className="font-mono text-foreground">{fmtInt(ds.meta.dataset.images_encoded)}</span> ảnh VG ∩ COCO</span>
               <span><span className="font-mono text-foreground">{fmtInt(ds.meta.dataset.captions)}</span> caption</span>
-              <span><span className="font-mono text-foreground">{ds.models.length}</span> cấu hình model</span>
-              <span><span className="font-mono text-foreground">{fmtInt(ds.meta.dataset.test_queries)}</span> query test</span>
+              <span><span className="font-mono text-foreground">{ds.models.length + ds.results.psg.models.length}</span> cấu hình model</span>
+              <span><span className="font-mono text-foreground">{fmtInt(ds.meta.dataset.test_queries)}</span> query test VG</span>
+              <span><span className="font-mono text-foreground">{fmtInt(ds.results.psg.n_queries)}</span> query test PSG</span>
             </div>
           </FadeIn>
           <FadeIn delay={0.08}>
             <div className="rounded-lg border bg-background/60 p-5">
               <div className="mb-4 flex items-center justify-between">
-                <div className="eyebrow">MRR toàn pool test (2 138 ảnh)</div>
+                <div className="eyebrow">MRR toàn pool test VG ∩ COCO (2 138 ảnh)</div>
                 <InfoTip text="Mean Reciprocal Rank của gold image, %. Số chính thức: 3 seed (QA-Graph) hoặc 3 fold gallery / 1 seed huấn luyện (AdaMF-MAT, Adapter-S); CLIP tất định. Thanh lỗi = ± std." />
               </div>
               <MetricBars data={ladder} domain={[58, 66]} reference={clip.official.full.MRR!.mean} referenceLabel="CLIP" height={230} />

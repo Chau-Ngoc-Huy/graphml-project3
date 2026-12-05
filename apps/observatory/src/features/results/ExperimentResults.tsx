@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, FlaskConical } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useData } from "@/data/DataProvider";
 import { useApp } from "@/state/AppState";
 import type { ModelInfo } from "@/data/types";
@@ -15,6 +15,10 @@ import { MetricBars } from "@/components/charts/MetricBars";
 import { GroupedBars } from "@/components/charts/GroupedBars";
 import { CIPlot } from "@/components/charts/CIPlot";
 import { COLORS } from "@/components/charts/theme";
+import { PsgResults } from "./PsgResults";
+import { GroupBreakdown } from "./GroupBreakdown";
+import { XaiEvaluation } from "./XaiEvaluation";
+import { XaiCases } from "./XaiCases";
 
 type SortKey = "full" | "test1k" | "direct" | "indirect";
 
@@ -22,26 +26,32 @@ export default function ExperimentResults() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-8 px-4 py-8 md:px-8">
       <PageHeader eyebrow="Kết quả & đánh giá" title="Bằng chứng định lượng"
-        description="Số chính thức của từng người, đúng như trong file kết quả của họ. Mỗi bảng ghi nguồn; mỗi biểu đồ trả lời một câu hỏi cụ thể." />
+        description="Số chính thức đúng như trong các file kết quả của repo, trên hai bộ dữ liệu (VG ∩ COCO và PSG ∩ COCO). Mỗi bảng ghi nguồn; mỗi biểu đồ trả lời một câu hỏi cụ thể." />
       <Tabs defaultValue="official">
         <div className="overflow-x-auto pb-1">
           <TabsList>
-            <TabsTrigger value="official">Bảng chính thức</TabsTrigger>
+            <TabsTrigger value="official">VG ∩ COCO</TabsTrigger>
+            <TabsTrigger value="psg">PSG ∩ COCO</TabsTrigger>
             <TabsTrigger value="ablation">Ablation graph</TabsTrigger>
-            <TabsTrigger value="paired">Paired bootstrap test</TabsTrigger>
+            <TabsTrigger value="groups">Direct / indirect</TabsTrigger>
+            <TabsTrigger value="paired">AdaMF-MAT vs QA-Graph</TabsTrigger>
             <TabsTrigger value="repro">AdaMF-MAT reproduction</TabsTrigger>
             <TabsTrigger value="kq">Bộ 24 query</TabsTrigger>
             <TabsTrigger value="cases">Thành công / thất bại</TabsTrigger>
-            <TabsTrigger value="xai">Explanation</TabsTrigger>
+            <TabsTrigger value="xai">Explanation (xAI)</TabsTrigger>
+            <TabsTrigger value="xaicases">xAI case studies</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="official"><Official /></TabsContent>
+        <TabsContent value="psg"><PsgResults /></TabsContent>
         <TabsContent value="ablation"><Ablation /></TabsContent>
+        <TabsContent value="groups"><GroupBreakdown /></TabsContent>
         <TabsContent value="paired"><Paired /></TabsContent>
         <TabsContent value="repro"><Repro /></TabsContent>
         <TabsContent value="kq"><KQueries /></TabsContent>
         <TabsContent value="cases"><Cases /></TabsContent>
-        <TabsContent value="xai"><Xai /></TabsContent>
+        <TabsContent value="xai"><XaiEvaluation /></TabsContent>
+        <TabsContent value="xaicases"><XaiCases /></TabsContent>
       </Tabs>
     </div>
   );
@@ -58,7 +68,7 @@ function Official() {
   );
   return (
     <div className="space-y-8">
-      <Section title="MRR toàn pool test của mọi cấu hình" description="2 138 ảnh, 10 696 query. Đường đứt = CLIP. Thanh lỗi = ± std qua 3 seed (QA-Graph); AdaMF-MAT và Adapter-S là 1 lượt huấn luyện.">
+      <Section title="VG ∩ COCO: MRR toàn pool test của mọi cấu hình" description="2 138 ảnh, 10 696 query. Đường đứt = CLIP. Thanh lỗi = ± std qua 3 seed (QA-Graph); AdaMF-MAT và Adapter-S là 1 lượt huấn luyện.">
         <div className="panel p-4">
           <MetricBars domain={[58, 66]} reference={clip.official.full.MRR!.mean} referenceLabel="CLIP"
             data={[...ds.models].sort((a, b) => (b.official.full.MRR?.mean ?? 0) - (a.official.full.MRR?.mean ?? 0)).map((m) => ({ name: m.short, value: m.official.full.MRR!.mean, std: m.official.full.MRR!.std, color: modelColor(m) }))} />
@@ -144,7 +154,7 @@ function Paired() {
   const nameOf = (k: string) => ds.modelById.get(k)?.short ?? k.replace(/\s*\(.+\)$/, "");
   return (
     <div className="space-y-8">
-      <Section title="So với AdaMF-MAT, trên cùng 10 696 query" description="Δ MRR = phương pháp − CLIP+AdaMF-MAT, khoảng tin cậy 95 % bootstrap theo query. Phải 0 = tốt hơn AdaMF-MAT. Xanh: CI không chứa 0.">
+      <Section title="VG ∩ COCO: so với AdaMF-MAT, trên cùng 10 696 query" description="Δ MRR = phương pháp − CLIP+AdaMF-MAT, khoảng tin cậy 95 % bootstrap theo query. Phải 0 = tốt hơn AdaMF-MAT. Xanh: CI không chứa 0.">
         <div className="panel p-4"><CIPlot data={rows.map(([k, v]) => ({ name: nameOf(k), delta: v.vs_AdaMF!.all.delta, lo: v.vs_AdaMF!.all.ci95[0], hi: v.vs_AdaMF!.all.ci95[1] }))} /></div>
         <SourceNote>results/adamf/vs_qagraph_paired.json (seed 0, toàn pool)</SourceNote>
       </Section>
@@ -166,7 +176,46 @@ function Paired() {
           </TableBody>
         </Table>
       </div>
+      <PsgAdamf />
     </div>
+  );
+}
+
+function PsgAdamf() {
+  const ds = useData();
+  const rows = ds.results.psgAdamf;
+  const ref = rows.find((r) => !r.vs_ref || Math.abs(r.vs_ref.all.delta) < 1e-9);
+  const cmp = rows.filter((r) => r.vs_ref && r !== ref);
+  return (
+    <Section title="PSG ∩ COCO: AdaMF-MAT trên bộ thứ hai, 10 933 query"
+      description={`Δ MRR = phương pháp − ${ref?.name ?? "CLIP + Adapter + AdaMF-MAT"}, paired bootstrap theo query, seed 0, toàn pool. AdaMF-MAT trên PSG là 1 seed huấn luyện. Phải 0 = tốt hơn AdaMF-MAT có adapter.`}>
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <div className="panel p-4"><CIPlot labelWidth={230} data={cmp.map((r) => ({ name: r.name, delta: r.vs_ref!.all.delta, lo: r.vs_ref!.all.ci95[0], hi: r.vs_ref!.all.ci95[1] }))} /></div>
+        <div className="panel">
+          <Table>
+            <TableHeader><TableRow><TableHead>Phương pháp</TableHead><TableHead className="text-right">MRR</TableHead><TableHead className="text-right">Direct</TableHead><TableHead className="text-right">Indirect</TableHead><TableHead className="text-right">Δ [CI95]</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.name} className={cn(r === ref && "bg-primary/5")}>
+                  <TableCell className="text-[13px]">{r.name}</TableCell>
+                  <TableCell className="text-right font-mono">{fmt(r.MRR.all)}</TableCell>
+                  <TableCell className="text-right font-mono text-muted-foreground">{fmt(r.MRR.direct)}</TableCell>
+                  <TableCell className="text-right font-mono text-muted-foreground">{fmt(r.MRR.indirect)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-mono text-xs">
+                    {r === ref || !r.vs_ref ? <span className="text-muted-foreground">mốc</span> : <><Delta value={r.vs_ref.all.delta} /> <span className="text-muted-foreground">[{fmt(r.vs_ref.all.ci95[0])}; {fmt(r.vs_ref.all.ci95[1])}]</span></>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+      <p className="max-w-[82ch] text-[13px] leading-relaxed text-muted-foreground">
+        Kết quả lặp lại VG: AdaMF-MAT nhích nhẹ so với CLIP nhưng không vượt presence matching; khi cùng có adapter, AdaMF-MAT và presence matching ngang nhau, còn QA-Graph hơn rõ.
+        Xáo hoặc bỏ bộ ba relation khái niệm gần như không đổi MRR của AdaMF-MAT: cũng như QA-Graph, AdaMF-MAT gần như không dùng tới relation.
+      </p>
+      <SourceNote>{ds.meta.sources.psg_adamf}</SourceNote>
+    </Section>
   );
 }
 
@@ -278,20 +327,6 @@ function Cases() {
         <Section title="Graph helps most"><div className="space-y-2">{gains.map((q) => <Card key={q} q={q} up />)}</div></Section>
         <Section title="Graph hurts nhiều nhất"><div className="space-y-2">{losses.map((q) => <Card key={q} q={q} up={false} />)}</div></Section>
       </div>
-    </div>
-  );
-}
-
-function Xai() {
-  return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex items-center gap-2"><FlaskConical className="h-4 w-4 text-warn" /><span className="text-sm font-medium">Chưa có số đánh giá explanation trên model thật</span></div>
-      <p className="text-[13px] leading-relaxed text-muted-foreground">
-        Đề yêu cầu fidelity (xoá / nhiễu edge explanation thì điểm phải đổi), validity và sparsity trên ít nhất 10 query. Đã có khung trích path, nhiễu edge và các metric này kèm test, nhưng mới chạy với scorer giả; explain.py có fidelity trên dữ liệu giả.
-        Trang này cố ý không hiển thị con số nào cho phần này cho tới khi có kết quả trên cấu hình chính.
-      </p>
-      <p className="text-[13px] leading-relaxed text-muted-foreground">Trong lúc chờ, trang Query graph cho thấy path concept → object → ảnh mà graph score dựa vào, dựng từ dữ liệu thật.</p>
-      <SourceNote>src/mmxai/xai/*, tests/xai/* · src/mmxai/graph/explain.py</SourceNote>
     </div>
   );
 }
