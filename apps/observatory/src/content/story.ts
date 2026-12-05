@@ -10,7 +10,7 @@ export const PROBLEM = {
   question: "Tri thức relation giúp query tốt hơn ở đâu, nhất là với query gián tiếp — và cải thiện có thật sự đến từ cấu trúc graph?",
   objectives: [
     { k: "Query", v: "Baseline CLIP đóng băng + giao thức đánh giá chung (cùng split, cùng gallery, cùng top-100)." },
-    { k: "Graph", v: "Graph ảnh–label–concept từ scene graph Visual Genome + ConceptNet; GCN / GAT / GraphSAGE rerank." },
+    { k: "Graph", v: "Graph ảnh–label–concept từ scene graph (Visual Genome, Panoptic Scene Graph) + ConceptNet; GCN / GAT / GraphSAGE rerank." },
     { k: "Phương pháp mới", v: "AdaMF-MAT reproduction (LREC-COLING 2024) và đặt vào cùng pipeline." },
     { k: "Explanation", v: "Path / subgraph đóng góp vào điểm, đánh giá fidelity · sparsity · validity." },
   ],
@@ -99,8 +99,8 @@ export const STAGES: Stage[] = [
     why: "Đề yêu cầu explanation phải đến từ chính cơ chế ranking, không phải path 'nghe hợp lý' sinh sau.",
     inputs: ["Graph", "Scorer (model đã huấn luyện)", "≥ 10 query"],
     outputs: ["Path + đóng góp", "Fidelity / sparsity / validity"],
-    method: ["Khung code trích path + nhiễu edge, có test", "explain.py: fidelity mới chạy trên dữ liệu giả"],
-    status: "partial",
+    method: ["Xoá cạnh giải thích, chạy lại model trên đúng 100 candidate, so với cạnh đối chứng", "Hai lượt trên checkpoint thật VG + PSG × 3 seed: khảo sát 12 caption / bộ và 34 query direct đã duyệt"],
+    status: "done",
   },
 ];
 
